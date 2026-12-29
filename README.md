@@ -4,14 +4,32 @@
 
 ## 快速开始
 
+下面是一份完整示例，保存为 `.github/workflows/dsh-compat.yml`：
+
 ```yaml
-- uses: actions/checkout@v4
-- uses: NEVSTOP-LAB/dsh-compat-action@v1
-  with:
-    dsh-version: ${{ matrix.dsh }}
+name: dsh-compat
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: [0.2.2-rc.5, 0.3.0-rc.5, 0.4.0-rc.1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: NEVSTOP-LAB/dsh-compat-action@v1
+        with:
+          dsh-version: ${{ matrix.dsh }}
 ```
 
-`dsh-version` 传单个精确版本；版本矩阵由调用方生成。Action 可在 GitHub 托管或 self-hosted Linux runner 上运行，不要求 runner 预装 Node.js。
+`matrix.dsh` 按插件 `engines.dsh` 覆盖范围调整；`dsh-version` 传单个精确版本，不在 `engines.dsh` 范围内时 Action 失败。Action 可在 GitHub 托管或 self-hosted Linux runner 上运行，不要求 runner 预装 Node.js；self-hosted 时将 checkout 换成组织约定的 `NEVSTOP-LAB/checkout@v1`。
 
 ## 文档
 
