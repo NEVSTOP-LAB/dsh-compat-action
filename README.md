@@ -37,5 +37,3 @@ jobs:
 - [兼容性 badge](docs/badges.md)：带 DSH 版本号的 SVG badge、模板与 README 引用。
 - [开发与发布](docs/development.md)：仓库结构、测试矩阵与标签约定。
 - [参与贡献](CONTRIBUTING.md)、[安全策略](SECURITY.md)、[MIT License](LICENSE)。
-
-[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
