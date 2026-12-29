@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: '24'
       - run: bash -n scripts/resolve-node.sh
+      - run: bash -n test/expect-reject/assert-reject.sh
       - run: node --check scripts/check-compat.mjs
       - run: node --check badge/render.mjs
       - id: badge
@@ -49,49 +50,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - id: compat
-        uses: ./
-        continue-on-error: true
+      - uses: ./test/expect-reject
         with:
           dsh-version: 0.3.0-rc.1
           working-directory: test/fixtures/out-of-range
-      - name: Assert unsupported engines.dsh fails
-        if: steps.compat.outcome != 'failure'
-        run: |
-          echo "expected the action to fail when engines.dsh rejects the input version"
-          exit 1
+          expect: 不接受 DSH 0.3.0-rc.1
 
   rejects-broken-import:
     needs: syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - id: compat
-        uses: ./
-        continue-on-error: true
+      - uses: ./test/expect-reject
         with:
           dsh-version: 0.3.0-rc.1
           working-directory: test/fixtures/broken-import
-      - name: Assert broken entry import fails
-        if: steps.compat.outcome != 'failure'
-        run: |
-          echo "expected the action to fail when the plugin entry cannot be imported"
-          exit 1
+          expect: dsh-compat-action-missing-host-package
 
   rejects-incompatible-node:
     needs: syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - id: compat
-        uses: ./
-        continue-on-error: true
+      - uses: ./test/expect-reject
         with:
           dsh-version: 0.4.0-rc.1
           node-version: 24.0.0
           working-directory: test/fixtures/plugin
-      - name: Assert incompatible Node.js override fails
-        if: steps.compat.outcome != 'failure'
-        run: |
-          echo "expected the action to fail when the Node.js override violates engines.node"
-          exit 1
+          expect: 不满足 DSH 0.4.0-rc.1 的 engines.node

@@ -1,0 +1,50 @@
+name: Expect DSH compatibility check to reject
+description: Run the compatibility check implementation and assert it fails with the expected message. Expected failures complete successfully without error annotations.
+
+inputs:
+  dsh-version:
+    description: Exact DeepSeek Harness version to check against.
+    required: true
+  working-directory:
+    description: Plugin directory relative to the repository root.
+    required: true
+  expect:
+    description: Substring that must appear in the failure output.
+    required: true
+  node-version:
+    description: Optional Node.js version or range override; defaults to the tested DSH version's engines.node.
+    required: false
+    default: ''
+  pnpm-version:
+    description: pnpm version made available to DSH plugin commands.
+    required: false
+    default: '11'
+
+runs:
+  using: composite
+  steps:
+    - name: Bootstrap Node.js for metadata resolution
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22.x'
+    - name: Resolve Node.js version required by DSH
+      id: node
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        NODE_VERSION_OVERRIDE: ${{ inputs.node-version }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/resolve-node.sh"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ steps.node.outputs.node-version }}
+    - uses: pnpm/action-setup@v4
+      with:
+        version: ${{ inputs.pnpm-version }}
+    - name: Assert compatibility check fails as expected
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        PLUGIN_DIR: ${{ inputs.working-directory }}
+        DSH_NODE_RANGE: ${{ steps.node.outputs.node-range }}
+        EXPECTED_ERROR: ${{ inputs.expect }}
+      run: bash "$GITHUB_ACTION_PATH/assert-reject.sh"
