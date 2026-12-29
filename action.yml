@@ -1,0 +1,48 @@
+name: DSH plugin compatibility
+description: Check whether the current DSH plugin installs, composes, and imports on a specified DSH version.
+
+inputs:
+  dsh-version:
+    description: Exact DeepSeek Harness version to check against.
+    required: true
+  working-directory:
+    description: Plugin directory relative to the repository root.
+    required: false
+    default: .
+  node-version:
+    description: Node.js version used to run the check.
+    required: false
+    default: '24'
+  pnpm-version:
+    description: pnpm version made available to DSH plugin commands.
+    required: false
+    default: '11'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - uses: pnpm/action-setup@v4
+      with:
+        version: ${{ inputs.pnpm-version }}
+    - name: Cache npm and pnpm packages
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.npm
+          ~/.cache/pnpm
+        key: dsh-${{ inputs.dsh-version }}-${{ hashFiles('**/package.json') }}
+        restore-keys: |
+          dsh-${{ inputs.dsh-version }}-
+    - name: Check plugin compatibility
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        PLUGIN_DIR: ${{ inputs.working-directory }}
+      run: node "$GITHUB_ACTION_PATH/scripts/check-compat.mjs"
+
+branding:
+  icon: check-circle
+  color: blue
