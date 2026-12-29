@@ -28,7 +28,7 @@ node badge/render.mjs --template badge/template.svg --output dsh-compat-badge.sv
 ## 测试矩阵
 
 - `syntax`：Node 脚本语法、bash 脚本语法、`badge` 子 Action 实际渲染；
-- `fixture`：在 `0.2.0-rc.2`、`0.2.2-rc.5`、`0.3.0-rc.5`、`0.4.0-rc.1` 上验证通过路径；
+- `fixture`：在 `0.2.2-rc.5`、`0.3.0-rc.5`、`0.4.0-rc.1` 上验证通过路径；
 - `rejects-unsupported-range`：验证 `engines.dsh` 拒绝范围外版本；
 - `rejects-broken-import`：验证入口 import 失败会让 Action 失败；
 - `rejects-incompatible-node`：验证显式 Node.js 覆盖不满足 `engines.node` 时失败。

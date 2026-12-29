@@ -22,7 +22,7 @@ Action 仓库提供 `badge` 子 Action 与 SVG 模板，供调用仓库在兼容
     output: assets/dsh-compat.svg
 ```
 
-多版本矩阵可用 `message` 列出实际检查的版本，例如 `0.2.0-rc.2 | 0.3.0-rc.5 | 0.4.0-rc.1`。`dsh-version` 用于默认 `message` 与 `markdown` 输出；显式传 `message` 时以 `message` 为准。
+多版本矩阵可用 `message` 列出实际检查的版本，例如 `0.2.2-rc.5 | 0.3.0-rc.5 | 0.4.0-rc.1`。`dsh-version` 用于默认 `message` 与 `markdown` 输出；显式传 `message` 时以 `message` 为准。
 
 ## 输入与输出
 
