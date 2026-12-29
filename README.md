@@ -4,7 +4,7 @@
 
 ## 使用
 
-调用方先检出插件仓库，再把需要验证的 DSH 版本传给 Action：
+调用方先检出插件仓库，再把需要验证的 DSH 版本传给 Action。Action 可在 GitHub 托管或 self-hosted Linux runner 上运行，不要求 runner 预装 Node.js：
 
 ```yaml
 - uses: actions/checkout@v4
@@ -38,8 +38,31 @@
 
 Action 会按被测 DSH 版本配置 Node.js，并自行配置 pnpm 和包缓存。插件的单元测试、静态检查与界面行为不属于这个 Action；这些检查仍放在各插件自己的独立 job 中。
 
+`self-hosted` runner 上会跳过 npm/pnpm 包缓存步骤，避免依赖 runner 的 GitHub 缓存链路；Action 仍会按被测 DSH 的 `engines.node` 安装所需 Node.js。
+
 > [!NOTE]
 > 只有 `package.json` 声明了 `engines.dsh`，并且该范围接受输入版本时才继续安装。不满足时 Action 立即失败，并输出原因。
+
+## 兼容性 badge
+
+检查通过后，在下一步调用同仓库的 `badge` 子 Action，用内置 SVG 模板生成带具体 DSH 版本的 badge：
+
+```yaml
+- id: compat
+  uses: NEVSTOP-LAB/dsh-compat-action@v1
+  with:
+    dsh-version: ${{ matrix.dsh }}
+- if: success()
+  id: badge
+  uses: NEVSTOP-LAB/dsh-compat-action/badge@v1
+  with:
+    dsh-version: ${{ matrix.dsh }}
+    output: badges/dsh-compat-${{ matrix.dsh }}.svg
+```
+
+`badge` Action 输出 `path` 与可直接嵌入 README 的 `markdown`，并支持 `label`、`message`、`color` 输入。模板位于 `badge/template.svg`；把生成的 SVG 提交到仓库后即可在 README 展示。该 step 只在检查成功后运行，失败时不会覆盖已有 badge。
+
+如果只需要随 workflow 自动更新的状态 badge，可使用 `templates/compatibility-badge.md` 中的模板，将 `OWNER/REPO` 替换为调用仓库即可，无需生成或提交文件。
 
 ## 本地运行检查脚本
 

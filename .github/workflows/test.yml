@@ -20,6 +20,15 @@ jobs:
           node-version: '24'
       - run: bash -n scripts/resolve-node.sh
       - run: node --check scripts/check-compat.mjs
+      - run: node --check badge/render.mjs
+      - id: badge
+        uses: ./badge
+        with:
+          dsh-version: 0.4.0-rc.1
+          output: dsh-compat-badge.svg
+      - run: |
+          test -s dsh-compat-badge.svg
+          grep -q '0.4.0-rc.1 compatible' dsh-compat-badge.svg
 
   fixture:
     needs: syntax
