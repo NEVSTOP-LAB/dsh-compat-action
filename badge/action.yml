@@ -1,0 +1,55 @@
+name: DSH compatibility badge
+description: Generate an SVG compatibility badge after a DSH compatibility check succeeds.
+
+inputs:
+  dsh-version:
+    description: DSH version shown in the badge.
+    required: true
+  label:
+    description: Text shown in the left badge segment.
+    required: false
+    default: DSH
+  message:
+    description: Text shown in the right badge segment. Defaults to "<dsh-version> compatible".
+    required: false
+    default: ''
+  color:
+    description: Right badge segment color as a CSS hex value.
+    required: false
+    default: 2ea44f
+  output:
+    description: SVG output path, relative to the workspace root.
+    required: false
+    default: dsh-compat-badge.svg
+
+outputs:
+  path:
+    description: Path of the generated SVG badge.
+    value: ${{ steps.badge.outputs.path }}
+  markdown:
+    description: Markdown image snippet for the generated badge.
+    value: ${{ steps.badge.outputs.markdown }}
+
+runs:
+  using: composite
+  steps:
+    - id: badge
+      name: Render compatibility badge
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        BADGE_LABEL: ${{ inputs.label }}
+        BADGE_MESSAGE: ${{ inputs.message }}
+        BADGE_COLOR: ${{ inputs.color }}
+        BADGE_OUTPUT: ${{ inputs.output }}
+      run: |
+        set -euo pipefail
+        message="${BADGE_MESSAGE:-${DSH_VERSION} compatible}"
+        node "$GITHUB_ACTION_PATH/render.mjs" \
+          --template "$GITHUB_ACTION_PATH/template.svg" \
+          --output "$BADGE_OUTPUT" \
+          --label "$BADGE_LABEL" \
+          --message "$message" \
+          --color "$BADGE_COLOR"
+        echo "path=${BADGE_OUTPUT}" >> "$GITHUB_OUTPUT"
+        printf 'markdown=![%s %s](%s)\n' "$BADGE_LABEL" "$message" "$BADGE_OUTPUT" >> "$GITHUB_OUTPUT"

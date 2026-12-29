@@ -1,0 +1,61 @@
+name: DSH plugin compatibility
+description: Check whether the current DSH plugin installs, composes, and imports on a specified DSH version.
+
+inputs:
+  dsh-version:
+    description: Exact DeepSeek Harness version to check against.
+    required: true
+  working-directory:
+    description: Plugin directory relative to the repository root.
+    required: false
+    default: .
+  node-version:
+    description: Optional Node.js version or range override. Defaults to the tested DSH version's engines.node, or 24 when that is not declared. An override must satisfy the DSH range.
+    required: false
+    default: ''
+  pnpm-version:
+    description: pnpm version made available to DSH plugin commands.
+    required: false
+    default: '11'
+
+runs:
+  using: composite
+  steps:
+    - name: Bootstrap Node.js for metadata resolution
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22.x'
+    - name: Resolve Node.js version required by DSH
+      id: node
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        NODE_VERSION_OVERRIDE: ${{ inputs.node-version }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/resolve-node.sh"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ steps.node.outputs.node-version }}
+    - uses: pnpm/action-setup@v4
+      with:
+        version: ${{ inputs.pnpm-version }}
+    - name: Cache npm and pnpm packages
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.npm
+          ~/.cache/pnpm
+        key: dsh-${{ inputs.dsh-version }}-${{ hashFiles('**/package.json') }}
+        restore-keys: |
+          dsh-${{ inputs.dsh-version }}-
+    - name: Check plugin compatibility
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        PLUGIN_DIR: ${{ inputs.working-directory }}
+        DSH_NODE_RANGE: ${{ steps.node.outputs.node-range }}
+      run: node "$GITHUB_ACTION_PATH/scripts/check-compat.mjs"
+
+branding:
+  icon: check-circle
+  color: blue
