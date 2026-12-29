@@ -10,9 +10,9 @@ inputs:
     required: false
     default: .
   node-version:
-    description: Node.js version used to run the check.
+    description: Optional Node.js version or range override. Defaults to the tested DSH version's engines.node, or 24 when that is not declared. An override must satisfy the DSH range.
     required: false
-    default: '24'
+    default: ''
   pnpm-version:
     description: pnpm version made available to DSH plugin commands.
     required: false
@@ -21,9 +21,16 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Resolve Node.js version required by DSH
+      id: node
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+        NODE_VERSION_OVERRIDE: ${{ inputs.node-version }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/resolve-node.sh"
     - uses: actions/setup-node@v4
       with:
-        node-version: ${{ inputs.node-version }}
+        node-version: ${{ steps.node.outputs.node-version }}
     - uses: pnpm/action-setup@v4
       with:
         version: ${{ inputs.pnpm-version }}
@@ -41,6 +48,7 @@ runs:
       env:
         DSH_VERSION: ${{ inputs.dsh-version }}
         PLUGIN_DIR: ${{ inputs.working-directory }}
+        DSH_NODE_RANGE: ${{ steps.node.outputs.node-range }}
       run: node "$GITHUB_ACTION_PATH/scripts/check-compat.mjs"
 
 branding:

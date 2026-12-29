@@ -56,6 +56,22 @@ function run(label, command, args, options = {}) {
   return result
 }
 
+function dshNodeRange(version) {
+  if (process.env.DSH_NODE_RANGE !== undefined) return process.env.DSH_NODE_RANGE.trim()
+  const result = run('读取 DSH 的 engines.node', 'npm', ['view', `@deepseek-ai/dsh@${version}`, 'engines.node', '--json'], {
+    cwd: pluginRoot,
+    echo: false,
+    timeout: 2 * 60 * 1000,
+  })
+  const raw = result.stdout.trim()
+  if (!raw || raw === 'null') return ''
+  try {
+    return JSON.parse(raw) ?? ''
+  } catch {
+    fail(`无法解析 DSH ${version} 的 engines.node：${raw}`)
+  }
+}
+
 function locateHostTree(version) {
   const cache = run('读取 npm 缓存目录', 'npm', ['config', 'get', 'cache'], { echo: false }).stdout.trim()
   const npxRoot = join(cache || join(homedir(), '.npm'), '_npx')
@@ -158,6 +174,7 @@ function main() {
     console.log(`plugin 目录：${pluginRoot}`)
     console.log(`DSH 版本：${dshVersion}`)
     console.log(`engines.dsh：${engineRange}`)
+    console.log(`Node.js：${process.version}`)
 
     const semverRoot = join(workRoot, 'semver')
     mkdirSync(semverRoot, { recursive: true })
@@ -171,6 +188,15 @@ function main() {
       fail(`engines.dsh "${engineRange}" 不接受 DSH ${dshVersion}`)
     }
     console.log(`engines.dsh 接受 ${dshVersion}`)
+
+    const nodeRange = dshNodeRange(dshVersion)
+    if (!nodeRange) {
+      console.log(`DSH ${dshVersion} 未声明 engines.node`)
+    } else if (!semver.satisfies(process.version, nodeRange, { includePrerelease: true })) {
+      fail(`Node.js ${process.version} 不满足 DSH ${dshVersion} 的 engines.node "${nodeRange}"`)
+    } else {
+      console.log(`Node.js ${process.version} 满足 engines.node ${nodeRange}`)
+    }
 
     const distDir = join(workRoot, 'dist')
     mkdirSync(distDir, { recursive: true })

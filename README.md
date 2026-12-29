@@ -21,11 +21,12 @@
 |---|---|---|---|
 | `dsh-version` | 是 | — | 要验证的 DSH 精确版本 |
 | `working-directory` | 否 | `.` | 插件 `package.json` 相对仓库根目录的位置 |
-| `node-version` | 否 | `24` | 执行检查的 Node.js 版本 |
+| `node-version` | 否 | 按 `engines.node` 自动选择 | 显式覆盖 Node.js 版本或范围；必须满足被测 DSH 的 `engines.node` |
 | `pnpm-version` | 否 | `11` | 配置给 DSH 插件命令使用的 pnpm 版本 |
 
 ## 检查内容
 
+- 读取被测 DSH 版本的 `engines.node`，交给 `setup-node` 选择满足范围的 Node.js；DSH 未声明时回退 Node 24。检查脚本随后用实际运行的 Node.js 版本再次校验该范围；
 - 读取插件 `package.json`，按 DSH 的口径用 `includePrerelease` 验证 `engines.dsh` 接受输入版本；
 - 在临时目录执行 `npm pack`，不向调用方仓库写入打包产物；
 - 为该 DSH 版本创建全新隔离的 `DSH_HOME`，通过该版本 CLI 的 `plugin add` 安装插件 tarball；
@@ -33,20 +34,20 @@
 - 从被测 DSH 版本自身的 npx 安装树，把宿主 `@deepseek-ai/*` 包和插件声明的 peer 包链接到隔离 profile，再在 profile 中 `import` 插件入口；
 - 仅缓存 npm 与 pnpm 的包缓存，不复用 `DSH_HOME`，避免留下旧 tarball。
 
-Action 会自行配置 Node.js、pnpm 和包缓存。插件的单元测试、静态检查与界面行为不属于这个 Action；这些检查仍放在各插件自己的独立 job 中。
+Action 会按被测 DSH 版本配置 Node.js，并自行配置 pnpm 和包缓存。插件的单元测试、静态检查与界面行为不属于这个 Action；这些检查仍放在各插件自己的独立 job 中。
 
 > [!NOTE]
 > 只有 `package.json` 声明了 `engines.dsh`，并且该范围接受输入版本时才继续安装。不满足时 Action 立即失败，并输出原因。
 
 ## 本地运行检查脚本
 
-在装有 Node.js 22+ 与 pnpm 的环境里，可在插件仓库根目录直接运行：
+先读取 `npm view @deepseek-ai/dsh@<dsh-version> engines.node --json`，选用满足该范围的 Node.js（未声明时用 Node 24），再在装有 pnpm 的插件仓库根目录运行：
 
 ```bash
 DSH_VERSION=<dsh-version> node scripts/check-compat.mjs
 ```
 
-脚本仅使用 Node.js 内置模块，`semver` 会临时安装到本次工作目录。调试时可加 `--keep` 保留隔离 profile、打包产物与配置快照。
+脚本仅使用 Node.js 内置模块，`semver` 会临时安装到本次工作目录；当前 Node.js 不满足被测 DSH 的 `engines.node` 时会立即失败。调试时可加 `--keep` 保留隔离 profile、打包产物与配置快照。
 
 ## 发布约定
 
