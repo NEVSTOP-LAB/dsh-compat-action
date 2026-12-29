@@ -24,6 +24,8 @@
 | `node-version` | 否 | 按 `engines.node` 自动选择 | 显式覆盖 Node.js 版本或范围；必须满足被测 DSH 的 `engines.node` |
 | `pnpm-version` | 否 | `11` | 配置给 DSH 插件命令使用的 pnpm 版本 |
 
+默认情况下 `setup-node` 会选择满足被测 DSH `engines.node` 的最新可用 Node.js；DSH 未声明时回退到 Node 24。需要验证特定 Node 版本线时用 `node-version` 覆盖，实际 Node 不满足范围时检查会失败。
+
 ## 检查内容
 
 - 读取被测 DSH 版本的 `engines.node`，交给 `setup-node` 选择满足范围的 Node.js；DSH 未声明时回退 Node 24。检查脚本随后用实际运行的 Node.js 版本再次校验该范围；
